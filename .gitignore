@@ -1,3 +1,5 @@
 .venv/
 __pycache__/
+/.eljur-session/
+/.eljur-secrets/
 AGENTS.md
