@@ -1,4 +1,5 @@
 from datetime import date
+from argparse import ArgumentParser
 
 from mcp.server import MCPServer
 from mcp.server.transport_security import TransportSecuritySettings
@@ -18,11 +19,22 @@ def get_homework(current_week_only: bool) -> list[str]:
     return eljur.get_homework(current_week_only)
 
 if __name__ == "__main__":
-    mcp.run(
-        transport="streamable-http",
-        host=HOST,
-        port=PORT,
-        transport_security=TransportSecuritySettings(
-            allowed_hosts=[f"{HOST}:{PORT}"],
-        ),
+    parser = ArgumentParser()
+    parser.add_argument(
+        "--transport",
+        choices=("stdio", "streamable-http"),
+        default="streamable-http",
     )
+    args = parser.parse_args()
+
+    if args.transport == 'stdio':
+        mcp.run(transport='stdio')
+    else:
+        mcp.run(
+            transport="streamable-http",
+            host=HOST,
+            port=PORT,
+            transport_security=TransportSecuritySettings(
+                allowed_hosts=[f"{HOST}:{PORT}"],
+            ),
+        )
