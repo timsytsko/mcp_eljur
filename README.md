@@ -4,17 +4,20 @@
 
 ## Установка
 
-В PowerShell на компьютере с сервером перейдите в корень проекта. Создайте виртуальное окружение и установите зависимости из `requirements.txt`, включая Playwright.
+Перейдите в корень проекта и создайте виртуальное окружение.
 
-```powershell
+```sh
 python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
-Затем установите браузер Chromium для Playwright.
+Входим в venv командой для своей оболочки.
 
-```powershell
-.\.venv\Scripts\python.exe -m playwright install chromium
+Установите зависимости проекта, системные зависимости Chromium и сам браузер.
+
+```sh
+python -m pip install -r requirements.txt
+python -m playwright install-deps chromium
+python -m playwright install chromium
 ```
 
 ## Данные для входа
@@ -36,12 +39,20 @@ python -m venv .venv
 
 ### Streamable HTTP
 
-По умолчанию сервер слушает `127.0.0.1:8000`. Чтобы изменить адрес или порт, откройте [mcp_eljur/server.py](mcp_eljur/server.py). В `HOST` укажите IP-адрес сетевого интерфейса сервера, а в `PORT` — нужный порт. Например, если IP сервера в локальной сети — `192.168.1.50`, можно задать `HOST = "192.168.1.50"` и `PORT = 8080`.
+По умолчанию сервер слушает `127.0.0.1:8000`. Чтобы изменить адрес или порт, создайте или откройте `mcp_eljur/local_config.py` и укажите оба параметра. Например, для IP-адреса `192.168.1.50` и порта `8080` файл будет выглядеть так.
 
-Запустите сервер из корня проекта. Если он уже работает, перезапустите его после изменения настроек. Streamable HTTP используется по умолчанию.
+```python
+HOST = "192.168.1.50"
+PORT = 8080
+```
 
-```powershell
-.\.venv\Scripts\python.exe -m mcp_eljur.server --transport streamable-http
+Git игнорирует этот файл, поэтому настройки сохраняются после `git pull`. Если файла нет, сервер использует адрес и порт по умолчанию.
+
+Запустите сервер из корня проекта. Если вы открыли новый терминал, сначала активируйте venv.
+Если сервер уже работает, перезапустите его после изменения настроек. Streamable HTTP используется по умолчанию.
+
+```sh
+python -m mcp_eljur.server --transport streamable-http
 ```
 
 В Codex выберите **Streamable HTTP**. В поле **URL** введите `http://127.0.0.1:8000/mcp` для локального подключения с настройками по умолчанию. Для примера с другим IP и портом введите `http://192.168.1.50:8080/mcp`.

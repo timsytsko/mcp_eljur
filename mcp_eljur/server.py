@@ -8,9 +8,6 @@ from . import eljur
 
 mcp = MCPServer("eljur-demo")
 
-HOST = "127.0.0.1"
-PORT = 8000
-
 @mcp.tool()
 def get_homework(current_week_only: bool) -> list[str]:
     """Get homework."""
@@ -30,6 +27,14 @@ if __name__ == "__main__":
     if args.transport == 'stdio':
         mcp.run(transport='stdio')
     else:
+        try:
+            from .local_config import HOST, PORT
+        except ModuleNotFoundError as error:
+            if error.name != f"{__package__}.local_config":
+                raise
+            HOST = "127.0.0.1"
+            PORT = 8000
+
         mcp.run(
             transport="streamable-http",
             host=HOST,
