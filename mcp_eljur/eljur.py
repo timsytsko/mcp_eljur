@@ -18,6 +18,9 @@ CREDENTIALS_PATH = Path(__file__).resolve().parent.parent / ".eljur-secrets" / "
 SESSION_PATH = Path(__file__).resolve().parent.parent / ".eljur-session" / "session.json"
 SESSION_LOCK = Lock()
 
+class InvalidCredentialsError(Exception):
+    pass
+
 def _setup_page(context: BrowserContext) -> Page:
     page = context.new_page()
     page.goto(URL, wait_until="domcontentloaded")
@@ -44,8 +47,18 @@ def _ensure_logged_in(page: Page) -> None:
     if not login_field.is_visible():
         return
 
+    login_error = page.get_by_text(
+        "Неверный логин или пароль", exact=True
+    ).filter(visible=True).first
+
     _login(page)
-    signed_in.wait_for(state="visible")
+    signed_in.filter(visible=True).or_(login_error).first.wait_for(state="visible")
+
+    if login_error.is_visible():
+        raise InvalidCredentialsError(
+            "ЭлЖур отклонил вход. Проверьте логин и пароль "
+            "в .eljur-secrets/credentials.json."
+        )
 
     SESSION_PATH.parent.mkdir(parents=True, exist_ok=True)
     temporary_path = SESSION_PATH.with_suffix(".tmp")

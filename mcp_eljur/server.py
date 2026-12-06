@@ -3,6 +3,7 @@ from argparse import ArgumentParser
 
 from mcp.server import MCPServer
 from mcp.server.transport_security import TransportSecuritySettings
+from mcp.server.mcpserver.exceptions import ToolError
 
 from . import eljur
 
@@ -13,7 +14,10 @@ def get_homework(current_week_only: bool) -> list[str]:
     """Get homework."""
     """If current_week_only == True, then only for current_week."""
     """otherwise, homework is given for current and next week"""
-    return eljur.get_homework(current_week_only)
+    try:
+        return eljur.get_homework(current_week_only)
+    except eljur.InvalidCredentialsError as exc:
+        raise ToolError(str(exc)) from exc
 
 if __name__ == "__main__":
     parser = ArgumentParser()
