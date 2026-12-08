@@ -117,23 +117,18 @@ def get_homework(current_week_only: bool) -> list[str]:
             browser.close()
 
 def _get_subject_marks(page: Page, subject: Locator) -> SubjectMarks:
+    name = subject.get_attribute("name") or ""
     subject.click()
 
-    res: SubjectMarks = SubjectMarks('name', [], [])
-    res.name = subject.text_content()
-    marks = page.locator(f'div.mark_date[name="{subject.text_content()}"]').all()
+    quoted_name = json.dumps(name, ensure_ascii=False)
+    cells = page.locator(
+        f"#g0_marks > .cells_marks > .cell[name={quoted_name}] > .cell-data"
+    )
+    values = [text.strip() for text in cells.all_text_contents()]
+    marks = [value for value in values if value and value != "Н"]
+    descriptions = page.locator("#g0_comments p").all_text_contents()
+    return SubjectMarks(name, marks, descriptions)
 
-    res.marks = []
-    for mark in marks:
-        res.marks.append(mark.text_content())
-
-    res.marks_description = []
-    desc = page.locator('#g0_comments').locator('p').all()
-    for i in desc:
-        res.marks_description.append(i.text_content())
-
-    return res
-    
 
 def get_marks() -> list[SubjectMarks]:
     with SESSION_LOCK, sync_playwright() as playwright:
@@ -147,16 +142,11 @@ def get_marks() -> list[SubjectMarks]:
             link = page.get_by_text("Успеваемость", exact=True).filter(visible=True)
             link.click()
 
-            loaded = page.locator('#g0_header')
-            loaded.first.wait_for(state='visible')
+            subjects = page.locator("#g0_fio > .cell[name]")
+            subjects.first.wait_for()
+            page.locator("#g0_marks > .cells_marks > .cell > .cell-data").first.wait_for()
 
-            res: list[SubjectMarks] = []
-            
-            subjects = page.locator('#g0_fio').locator('div').all()
-            for subject in subjects:
-                res.append(_get_subject_marks(page, subject))
-            
-            return res
+            return [_get_subject_marks(page, subject) for subject in subjects.all()]
         finally:
             context.close()
             browser.close()
