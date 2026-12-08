@@ -11,9 +11,11 @@ mcp = MCPServer("eljur-demo")
 
 @mcp.tool()
 def get_homework(current_week_only: bool) -> list[str]:
-    """Get homework."""
-    """If current_week_only == True, then only for current_week."""
-    """otherwise, homework is given for current and next week"""
+    """
+    Get homework.
+    If current_week_only == True, then only for current_week.
+    otherwise, homework is given for current and next week.
+    """
 
     try:
         return eljur.get_homework(current_week_only)
@@ -22,7 +24,9 @@ def get_homework(current_week_only: bool) -> list[str]:
 
 @mcp.tool()
 def get_marks() -> list[eljur.SubjectMarks]:
-    """Get all marks for all subjects."""
+    """
+    Get all marks for all subjects.
+    """
 
     try:
         return eljur.get_marks()
