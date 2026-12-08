@@ -31,7 +31,7 @@ class SubjectMarks:
 
 def _setup_page(context: BrowserContext) -> Page:
     page = context.new_page()
-    page.goto(URL, wait_until="commit")
+    page.goto(URL, wait_until="domcontentloaded")
     return page
 
 def _login(page: Page) -> None:
