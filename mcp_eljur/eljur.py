@@ -3,10 +3,12 @@ from playwright.sync_api import Page
 from playwright.sync_api import Browser
 from playwright.sync_api import BrowserContext
 from playwright.sync_api import expect
+from playwright.sync_api import Locator
 
 import os
 from pathlib import Path
 from threading import Lock
+from dataclasses import dataclass
 
 from datetime import date
 import json
@@ -20,6 +22,12 @@ SESSION_LOCK = Lock()
 
 class InvalidCredentialsError(Exception):
     pass
+
+@dataclass
+class SubjectMarks:
+    name: str
+    marks: list[str]
+    marks_description: list[str]
 
 def _setup_page(context: BrowserContext) -> Page:
     page = context.new_page()
@@ -103,6 +111,51 @@ def get_homework(current_week_only: bool) -> list[str]:
                 next_week_homework = _get_current_week_homework(page)
                 res.extend(next_week_homework)
 
+            return res
+        finally:
+            context.close()
+            browser.close()
+
+def _get_subject_marks(page: Page, subject: Locator) -> SubjectMarks:
+    subject.click()
+
+    res: SubjectMarks = SubjectMarks('name', [], [])
+    res.name = subject.text_content()
+    marks = page.locator(f'div.mark_date[name="{subject.text_content()}"]').all()
+
+    res.marks = []
+    for mark in marks:
+        res.marks.append(mark.text_content())
+
+    res.marks_description = []
+    desc = page.locator('#g0_comments').locator('p').all()
+    for i in desc:
+        res.marks_description.append(i.text_content())
+
+    return res
+    
+
+def get_marks() -> list[SubjectMarks]:
+    with SESSION_LOCK, sync_playwright() as playwright:
+        browser = playwright.chromium.launch(headless=HEADLESS)
+        saved_state = SESSION_PATH if SESSION_PATH.is_file() else None
+        context = browser.new_context(storage_state=saved_state)
+
+        try:
+            page = _setup_page(context)
+            _ensure_logged_in(page)
+            link = page.get_by_text("Успеваемость", exact=True).filter(visible=True)
+            link.click()
+
+            loaded = page.locator('#g0_header')
+            loaded.first.wait_for(state='visible')
+
+            res: list[SubjectMarks] = []
+            
+            subjects = page.locator('#g0_fio').locator('div').all()
+            for subject in subjects:
+                res.append(_get_subject_marks(page, subject))
+            
             return res
         finally:
             context.close()
